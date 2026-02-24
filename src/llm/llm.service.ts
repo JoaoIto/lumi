@@ -1,0 +1,91 @@
+import { Injectable, Logger, UnprocessableEntityException } from '@nestjs/common';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+export interface ExtractedInvoiceData {
+    clientNumber: string;
+    referenceMonth: string;
+    electricalEnergyKwh: number;
+    electricalEnergyValue: number;
+    sceeEnergyKwh: number;
+    sceeEnergyValue: number;
+    compensatedEnergyKwh: number;
+    compensatedEnergyValue: number;
+    municipalLightingValue: number;
+}
+
+@Injectable()
+export class LlmService {
+    private readonly logger = new Logger(LlmService.name);
+    private ai: GoogleGenerativeAI;
+
+    // Cascata de modelos (do mais ideal para o fallback mais antigo)
+    private readonly modelsFallbacks = [
+        'gemini-2.5-flash',
+        'gemini-2.5-pro',
+        'gemini-1.5-flash',
+        'gemini-1.5-pro',
+        'gemini-1.5-flash-latest',
+        'gemini-1.5-pro-latest',
+        'gemini-pro-vision',
+        'gemini-pro'
+    ];
+
+    constructor() {
+        this.ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+    }
+
+
+
+    /**
+     * Extrai os dados valiosos de uma fatura PDF em Buffer Base64
+     */
+    async extractInvoiceData(fileBase64: string): Promise<ExtractedInvoiceData> {
+        this.logger.log('Enviando documento para a API Gemini (Iniciando tentativa em cascata de modelos)...');
+
+        const prompt = "Você é um extrator de dados de contabilidade. Extraia da fatura as chaves a seguir em formato estrito JSON (SEM MARKDOWN, SEM BACKTICKS, NENHUM OUTRO TEXTO NA RESPOSTA). Retorne a string json puramente do começo ao fim:\n\n{\"clientNumber\": \"string\", \"referenceMonth\": \"string\", \"electricalEnergyKwh\": 0.0, \"electricalEnergyValue\": 0.0, \"sceeEnergyKwh\": 0.0, \"sceeEnergyValue\": 0.0, \"compensatedEnergyKwh\": 0.0, \"compensatedEnergyValue\": 0.0, \"municipalLightingValue\": 0.0}.\n\nSubstitua vírgulas por pontos nos valores numéricos. Valores negativos devolva em positivo na conversão numérico. Use 0 se não encontrar algo tributável.";
+
+        const pdfPart = {
+            inlineData: {
+                data: fileBase64,
+                mimeType: "application/pdf"
+            },
+        };
+
+        let lastError: any;
+
+        for (const modelName of this.modelsFallbacks) {
+            try {
+                this.logger.log(`Tentando extração usando o modelo: ${modelName}`);
+                const model = this.ai.getGenerativeModel({ model: modelName });
+
+                const result = await model.generateContent([prompt, pdfPart]);
+                const response = await result.response;
+                const text = response.text();
+
+                if (!text) {
+                    throw new Error('A resposta do modelo de IA retornou vazia.');
+                }
+
+                this.logger.log(`JSON obtido com sucesso pelo LLM no modelo ${modelName}!`);
+                const clearJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
+                const parsedData: ExtractedInvoiceData = JSON.parse(clearJson);
+
+                return parsedData;
+
+            } catch (error: any) {
+                this.logger.warn(`Falha na extração com o modelo ${modelName} -> ${error?.message || 'Erro desconhecido'}`);
+                lastError = error;
+                // Continua o loop testando o próximo modelo na cascata
+            }
+        }
+
+        // Se o loop terminar sem retornar (return statements quebram loops), então nenhum deu certo.
+        this.logger.error(`=== ERROR NO LLM (TODOS OS MODELOS FALHARAM) ===`);
+        this.logger.error(`Última Mensagem de Erro: ${lastError?.message || String(lastError)}`);
+        this.logger.error(`Stack: ${lastError?.stack}`);
+        if (lastError?.response) {
+            this.logger.error(`Resposta Mapeada HTTP: ${JSON.stringify(lastError.response, null, 2)}`);
+        }
+        throw new UnprocessableEntityException('Falha no processamento da IA: Não foi possível realizar a leitura ótica da fatura PDF enviada com nenhum dos modelos disponíveis da cascata.');
+    }
+}

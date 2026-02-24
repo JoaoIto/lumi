@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Invoice {
@@ -12,7 +12,6 @@ model Invoice {
   clientNumber           String   @map("client_number")
   referenceMonth         String   @map("reference_month") 
   
-  // --- Dados Extraídos (Brutos) ---
   electricalEnergyKwh    Float    @map("electrical_energy_kwh")
   electricalEnergyValue  Float    @map("electrical_energy_value")
   sceeEnergyKwh          Float    @map("scee_energy_kwh")
@@ -21,7 +20,6 @@ model Invoice {
   compensatedEnergyValue Float    @map("compensated_energy_value")
   municipalLightingValue Float    @map("municipal_lighting_value")
 
-  // --- Variáveis de Negócio (Calculadas) ---
   totalConsumptionKwh    Float    @map("total_consumption_kwh") 
   totalCompensatedKwh    Float    @map("total_compensated_kwh") 
   totalValueWithoutGd    Float    @map("total_value_without_gd") 

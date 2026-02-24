@@ -1,0 +1,125 @@
+import { Injectable, Logger, ConflictException, UnprocessableEntityException } from '@nestjs/common';
+import { PrismaService } from '../core/prisma/prisma.service';
+import { LlmService } from '../llm/llm.service';
+import { Invoice } from '@prisma/client';
+
+@Injectable()
+export class InvoicesService {
+    private readonly logger = new Logger(InvoicesService.name);
+
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly llmService: LlmService,
+    ) { }
+
+    async processInvoiceUpload(file: Express.Multer.File): Promise<Invoice> {
+        this.logger.log(`Iniciando processamento. Arquivo Recebido: ${file?.originalname}, Tamanho: ${file?.size} bytes, Mimetype: ${file?.mimetype}`);
+
+        if (!file?.buffer) {
+            throw new UnprocessableEntityException('Arquivo vazio ou não anexado corretamente no form-data.');
+        }
+
+        // 1. Extrai o Base64 Data do buffer para o LLM
+        const base64Data = file.buffer.toString('base64');
+
+        // 2. Aciona IA para ler a imagem
+        const extractedData = await this.llmService.extractInvoiceData(base64Data);
+
+        // Verificação de segurança: verificar se a fatura já existe no banco
+        const existing = await this.prisma.invoice.findFirst({
+            where: {
+                clientNumber: extractedData.clientNumber,
+                referenceMonth: extractedData.referenceMonth,
+            },
+        });
+
+        if (existing) {
+            this.logger.warn(`Fatura referente ao cliente ${extractedData.clientNumber} em ${extractedData.referenceMonth} já está cadastrada.`);
+            throw new ConflictException('Esta fatura já foi processada anteriormente.');
+        }
+
+        // 3. Processamento e Variáveis de Negócio
+
+        const ensureFloat = (val: any) => typeof val === 'number' ? val : parseFloat(String(val).replace(',', '.')) || 0;
+
+        // Consumo de Energia Elétrica (kWh)
+        const totalConsumptionKwh = ensureFloat(extractedData.electricalEnergyKwh) + ensureFloat(extractedData.sceeEnergyKwh);
+
+        // Energia Compensada (kWh)
+        const totalCompensatedKwh = ensureFloat(extractedData.compensatedEnergyKwh);
+
+        // Valor Total sem GD (R$)
+        const totalValueWithoutGd = ensureFloat(extractedData.electricalEnergyValue) + ensureFloat(extractedData.sceeEnergyValue) + ensureFloat(extractedData.municipalLightingValue);
+
+        // Economia GD (R$)
+        const gdEconomyValue = Math.abs(ensureFloat(extractedData.compensatedEnergyValue));
+
+        // 4. Salvar no banco Mapeando tudo
+        const createdInvoice = await this.prisma.invoice.create({
+            data: {
+                clientNumber: String(extractedData.clientNumber).trim(),
+                referenceMonth: String(extractedData.referenceMonth).trim(),
+                electricalEnergyKwh: ensureFloat(extractedData.electricalEnergyKwh),
+                electricalEnergyValue: ensureFloat(extractedData.electricalEnergyValue),
+                sceeEnergyKwh: ensureFloat(extractedData.sceeEnergyKwh),
+                sceeEnergyValue: ensureFloat(extractedData.sceeEnergyValue),
+                compensatedEnergyKwh: ensureFloat(extractedData.compensatedEnergyKwh),
+                compensatedEnergyValue: ensureFloat(extractedData.compensatedEnergyValue),
+                municipalLightingValue: ensureFloat(extractedData.municipalLightingValue),
+
+                // Calculados
+                totalConsumptionKwh,
+                totalCompensatedKwh,
+                totalValueWithoutGd,
+                gdEconomyValue,
+            },
+        });
+
+        this.logger.log(`Fatura de ${extractedData.clientNumber} persistida com sucesso! (#${createdInvoice.id})`);
+
+        return createdInvoice;
+    }
+
+    async findAll(clientNumber?: string, referenceMonth?: string): Promise<Invoice[]> {
+        return this.prisma.invoice.findMany({
+            where: {
+                clientNumber: clientNumber ? { contains: clientNumber } : undefined,
+                referenceMonth: referenceMonth ? { contains: referenceMonth } : undefined,
+            },
+            orderBy: {
+                createdAt: 'desc',
+            },
+        });
+    }
+
+    async getDashboardData(clientNumber?: string) {
+        // Para simplificar a lógica de agregação do dashboard de forma rápida
+        // Trazemos todas faturas (ou filtro via where)
+        const invoices = await this.prisma.invoice.findMany({
+            where: {
+                clientNumber: clientNumber ? clientNumber : undefined,
+            },
+            orderBy: {
+                referenceMonth: 'asc', // Simula a ordem cronológica
+            },
+        });
+
+        // O Dashboard pede:
+        // Resultados de Energia (kWh): Consumo de Energia Elétrica (kWh) vs Energia Compensada (kWh).
+        // Resultados Financeiros (R$): Valor Total sem GD (R$) vs Economia GD (R$).
+
+        const dashboard = invoices.map(invoice => ({
+            referenceMonth: invoice.referenceMonth,
+            energyMetrics: {
+                consumptionKwh: invoice.totalConsumptionKwh,
+                compensatedKwh: invoice.totalCompensatedKwh,
+            },
+            financialMetrics: {
+                totalWithoutGdValue: invoice.totalValueWithoutGd,
+                gdEconomyValue: invoice.gdEconomyValue,
+            },
+        }));
+
+        return dashboard;
+    }
+}

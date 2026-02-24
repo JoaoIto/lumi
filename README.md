@@ -40,7 +40,7 @@ O ecossistema é dividido em módulos para isolamento de contexto dinâmico:
 
 ```bash
 # Clone o repositório
-git clone <url-do-repo>
+git clone https://github.com/JoaoIto/lumi.git
 
 # Entre na pasta do projeto
 cd lumi-api

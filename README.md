@@ -14,16 +14,13 @@ O objetivo central é:
 
 A escolha da stack foi voltada para garantir um código limpo, tipado, testável e escalável, refletindo um ambiente de produção moderno.
 
-*   **Linguagem:** `TypeScript`
-    *   *Por que?* A tipagem estática previne dezenas de bugs em tempo de desenvolvimento. É indispensável para definir com clareza a "forma" do JSON que esperamos da Inteligência Artificial.
 *   **Framework:** `NestJS` (Node.js)
     *   *Por que?* Ao contrário do Express (que é não-opinativo), o NestJS impõe uma arquitetura baseada em Clean Architecture e Angular. A separação nativa em Módulos, Controllers, Services e a Injeção de Dependência nativa facilitam imensamente a criação de testes unitários isolando dependências externas (mockando a API do LLM e o Banco de Dados).
 *   **Banco de Dados & ORM:** `PostgreSQL` + `Prisma`
-    *   *Por que?* O PostgreSQL é o padrão ouro de mercado para banco relacional. O Prisma ORM é adotado pela sua tipagem fenomenal (*type-safety*) que se integra perfeitamente ao TypeScript. Ele permite consultar agregações de forma performática para o dashboard sem escrever SQL cru.
+    *   *Por que?* O PostgreSQL é o padrão de mercado para banco relacional. O Prisma ORM é adotado pela sua tipagem fenomenal (*type-safety*) que se integra perfeitamente ao TypeScript. Ele permite consultar agregações de forma performática para o dashboard sem escrever SQL cru.
 *   **Testes:** `Jest`
     *   *Por que?* Padrão do NestJS, veloz e com as melhores ferramentas de Mock do ecossistema JS.
-*   **Integração IA:** A ser definida (ex: SDK do `@google/genai` para o Gemini ou `openai` para o GPT-4o-mini).
-    *   *Por que?* O uso de IA multimodal evita que qualquer mudança mínima de quebra de linha no layout da Cemig quebre a extração dos dados de negócio.
+*   **Integração IA:** SDK do `@google/genai` para o Gemini
 
 ## Estrutura da Aplicação
 
@@ -34,4 +31,35 @@ O ecossistema é dividido em módulos para isolamento de contexto dinâmico:
 
 ## Como iniciar o projeto
 
-Em breve...
+### 1. Pré-requisitos
+- Node.js (v18+)
+- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=lumi -p 5432:5432 -d postgres`)
+- Chave de API da Google Gen AI (Gemini)
+
+### 2. Passo a Passo
+
+```bash
+# Clone o repositório
+git clone <url-do-repo>
+
+# Entre na pasta do projeto
+cd lumi-api
+
+# Instale as dependências
+npm install
+
+# Crie e configure o arquivo .env
+cp .env.example .env
+
+# Rode as migrations do banco de dados relacional
+npx prisma migrate dev
+
+# Inicie o servidor
+npm run start:dev
+```
+
+### 3. Testes
+A aplicação usa o Jest. Pode validar tudo com:
+```bash
+npm run test
+```

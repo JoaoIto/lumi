@@ -128,5 +128,6 @@ O ecossistema é dividido em módulos para isolamento de contexto dinâmico:
 Para guias extremamente aprofundados dos motores e regras de arquitetura desta API, acesse a pasta oficial de documentação [`/docs`](./docs/):
 
 - 🤖 **[Técnica de Engenharia de Prompt](./docs/prompt/prompt-engineering.md):** Uma dissecação da estrutura psicológica do prompt escrito para forçar restrições (Output Constraint e Role Prompting) no Gemini, neutralizando alucinações de saída da IA.
+- 🧪 **[A Estratégia de Testes (Jest Isolado e Mocks LLM)](./docs/tests/testing-strategy.md):** Como cobrimos 100% da lógica matemática, regras de negócio e bloqueios da API (UnprocessableEntity e Conflict) sem gastar 1 único token do pacote pago da inteligência artificial através das funções Injetáveis do NestJS.
 - 🧠 **[A Estratégia do LLM e Fallbacks](./docs/llm-strategy.md):** Como a Visão Computacional extrai os dados do PDF de fatura superando o OCR antigo, Engenharia de Prompt restrita e mecanismo de Cascata de Modelos Gemini.
 - 📊 **[O Motor do Dashboard de Faturas](./docs/dashboard/dashboard.md):** Uma aula técnica demonstrando como a nossa API lida matematicamente com agregações sem travar a memória do Node.js, com trechos de código mostrando a delegação de somas (`SUM()`) ao PostgreSQL via Prisma, e explicação do escopo dos resultados financeiros.

@@ -3,12 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "mongodb"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model Invoice {
-  id                     String   @id @default(auto()) @map("_id") @db.ObjectId
+  id                     String   @id @default(uuid())
   clientNumber           String   @map("client_number")
   referenceMonth         String   @map("reference_month") 
   

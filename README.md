@@ -117,5 +117,6 @@ npm run test
 
 Para guias extremamente aprofundados dos motores e regras de arquitetura desta API, acesse a pasta oficial de documentação [`/docs`](./docs/):
 
+- 🤖 **[Técnica de Engenharia de Prompt](./docs/prompt/prompt-engineering.md):** Uma dissecação da estrutura psicológica do prompt escrito para forçar restrições (Output Constraint e Role Prompting) no Gemini, neutralizando alucinações de saída da IA.
 - 🧠 **[A Estratégia do LLM e Fallbacks](./docs/llm-strategy.md):** Como a Visão Computacional extrai os dados do PDF de fatura superando o OCR antigo, Engenharia de Prompt restrita e mecanismo de Cascata de Modelos Gemini.
 - 📊 **[O Motor do Dashboard de Faturas](./docs/dashboard/dashboard.md):** Uma aula técnica demonstrando como a nossa API lida matematicamente com agregações sem travar a memória do Node.js, com trechos de código mostrando a delegação de somas (`SUM()`) ao PostgreSQL via Prisma, e explicação do escopo dos resultados financeiros.

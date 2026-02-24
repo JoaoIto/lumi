@@ -101,6 +101,23 @@ describe('InvoicesService', () => {
             await expect(service.processInvoiceUpload(mockFile)).rejects.toThrow(ConflictException);
             expect(prisma.invoice.create).not.toHaveBeenCalled();
         });
+
+        it('deve jogar UnprocessableEntityException se o caso do LLM falhar miseravelmente na conversao', async () => {
+            // Simulando a Rejeicao completa da cascata de LLM
+            mockLlmService.extractInvoiceData.mockRejectedValue(new Error('Falha no processamento da IA'));
+            mockPrismaService.invoice.findFirst.mockResolvedValue(null);
+
+            await expect(service.processInvoiceUpload(mockFile)).rejects.toThrow('Falha no processamento da IA');
+            expect(prisma.invoice.create).not.toHaveBeenCalled();
+        });
+
+        it('deve rejeitar se o buffer do arquivo for vazio', async () => {
+            const emptyFile = { ...mockFile, buffer: undefined } as unknown as Express.Multer.File;
+
+            await expect(service.processInvoiceUpload(emptyFile)).rejects.toThrow();
+            expect(llm.extractInvoiceData).not.toHaveBeenCalled();
+            expect(prisma.invoice.create).not.toHaveBeenCalled();
+        });
     });
 
     describe('getDashboardData', () => {

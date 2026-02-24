@@ -33,7 +33,7 @@ O ecossistema é dividido em módulos para isolamento de contexto dinâmico:
 
 ### 1. Pré-requisitos
 - Node.js (v18+)
-- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=lumi -p 5432:5432 -d postgres`)
+- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=**** -e POSTGRES_DB=lumi -p 5432:5432 -d postgres`)
 - Chave de API da Google Gen AI (Gemini)
 
 ### 2. Passo a Passo

@@ -3,12 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
 }
 
 model Invoice {
-  id                     String   @id @default(uuid())
+  id                     String   @id @default(auto()) @map("_id") @db.ObjectId
   clientNumber           String   @map("client_number")
   referenceMonth         String   @map("reference_month") 
   

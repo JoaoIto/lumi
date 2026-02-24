@@ -8,7 +8,7 @@ O objetivo central é:
 1. **Upload:** Receber um arquivo PDF da fatura via endpoint `POST /faturas/upload`.
 2. **Processamento (LLM):** Enviar o PDF para uma API de IA capaz de retornar os dados lidos em um formato JSON restrito e previsível (Structured Output).
 3. **Regra de Negócio:** Calcular novas variáveis a partir dos dados extraídos (ex.: consumo total, economia com energia injetada GD).
-4. **Persistência e Consulta:** Armazenar os resultados em um banco PostgreSQL usando Prisma e disponibilizá-los em endpoints de listagem e de agregações para o frontend (Dashboard).
+4. **Persistência e Consulta:** Armazenar os resultados em um banco MongoDB usando Prisma e disponibilizá-los em endpoints de listagem e de agregações para o frontend (Dashboard).
 
 ## Stack Tecnológico Utilizado e Justificativas
 
@@ -33,7 +33,7 @@ O ecossistema é dividido em módulos para isolamento de contexto dinâmico:
 
 ### 1. Pré-requisitos
 - Node.js (v18+)
-- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=lumi -p 5432:5432 -d postgres`)
+- MongoDB (pode rodar via Docker `docker run --name lumi-mongo -p 27017:27017 -d mongo` ou usar MongoDB Atlas)
 - Chave de API da Google Gen AI (Gemini)
 
 ### 2. Passo a Passo
@@ -51,8 +51,8 @@ npm install
 # Crie e configure o arquivo .env
 cp .env.example .env
 
-# Rode as migrations do banco de dados relacional
-npx prisma migrate dev
+# Gere os artefatos do banco de dados (Prisma Client) e envie ao DB (MongoDB usa push em vez de dev migrate)
+npx prisma db push
 
 # Inicie o servidor
 npm run start:dev

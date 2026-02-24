@@ -3,12 +3,56 @@
 Este projeto é uma API RESTful desenvolvida em Node.js com NestJS para processar faturas de energia elétrica em PDF (padrão Cemig). O grande diferencial desta aplicação é a utilização de modelos avançados de IA (Large Language Models - LLMs) com suporte multimodal para extrair dados estruturados diretamente da imagem do documento, dispensando o uso de ferramentas clássicas de OCR (Optical Character Recognition) que costumam falhar diante de variações de layout.
 
 ## Sumário
-- [Como iniciar o projeto](#como-iniciar-o-projeto)
-- [Stack Tecnológico Utilizado e Justificativas](#stack-tecnológico-utilizado-e-justificativas)
-- [Estrutura da Aplicação](#estrutura-da-aplicação)
+- [Como Iniciar o Projeto (Quick Start)](#como-iniciar-o-projeto-quick-start)
+- [Rotas da API (Endpoints)](#rotas-da-api-endpoints)
 - [O Desafio e o Fluxo de Dados](#o-desafio-e-o-fluxo-de-dados)
 - [Processo Técnico de Extração e Persistência (LLM)](#processo-técnico-de-extração-e-persistência-llm)
+- [Stack Tecnológico Utilizado e Justificativas](#stack-tecnológico-utilizado-e-justificativas)
+- [Estrutura da Aplicação](#estrutura-da-aplicação)
 - [Documentação Adicional (Docs)](#documentação-adicional-docs)
+
+## Como Iniciar o Projeto (Quick Start)
+
+### 1. Pré-requisitos
+- Node.js (v18+)
+- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=**** -e POSTGRES_DB=lumi -p 5432:5432 -d postgres`)
+- Chave de API da Google Gen AI (Gemini)
+
+### 2. Passo a Passo
+
+```bash
+# Clone o repositório
+git clone https://github.com/JoaoIto/lumi.git
+
+# Entre na pasta do projeto
+cd lumi-api
+
+# Instale as dependências
+npm install
+
+# Crie e configure o arquivo .env
+cp .env.example .env
+
+# Rode as migrations do banco de dados relacional
+npx prisma migrate dev
+
+# Inicie o servidor
+npm run start:dev
+```
+
+### 3. Testes
+A aplicação usa o Jest. Pode validar tudo com:
+```bash
+npm run test
+```
+
+## Rotas da API (Endpoints)
+
+A aplicação expõe as seguintes rotas principais para interação e consumo dos dados:
+
+- **`POST /faturas/upload`**: Recebe um arquivo `.pdf` (fatura real da CEMIG) via form-data (`file`), executa o serviço de extração de dados através da API LLM, processa todas as regras de negócio para encontrar a economia de energia gerada e consumo total, e persiste o registro no banco de dados.
+- **`GET /faturas`**: Retorna uma biblioteca com todas as faturas já salvas. É possível iterar e navegar nas faturas inserindo filtros na query string do navegador ou API: `?clientNumber=123` e/ou `?referenceMonth=JAN/2024`.
+- **`GET /faturas/dashboard`**: Rota focada em servir frontends de Inteligência de Negócio e desenhar gráficos. Ela não devolve JSONs extensos, ela retorna apenas as **Somatórias Consolidadas** (Data Aggregation via SUM no Prisma) de meses de consumo e injetadas de GD unificadas, separadas em métricas financeiras (`financialMetrics`) e consumo (`energyMetrics`). Para puxar os gráficos exclusivos de um cliente, use `?clientNumber=X`.
 
 
 ## O Desafio e o Fluxo de Dados
@@ -78,40 +122,6 @@ O ecossistema é dividido em módulos para isolamento de contexto dinâmico:
 - `LlmModule`: Um wrapper de infraestrutura em torno da API de IA para isolar os SDKs terceiros e centralizar validação do Output da IA (com schema estrito via Zod/etc) e lógicas de "retry on failure".
 - `InvoicesModule`: Coração das regras de contabilidade e endpoints de upload e leitura.
 
-## Como iniciar o projeto
-
-### 1. Pré-requisitos
-- Node.js (v18+)
-- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=**** -e POSTGRES_DB=lumi -p 5432:5432 -d postgres`)
-- Chave de API da Google Gen AI (Gemini)
-
-### 2. Passo a Passo
-
-```bash
-# Clone o repositório
-git clone https://github.com/JoaoIto/lumi.git
-
-# Entre na pasta do projeto
-cd lumi-api
-
-# Instale as dependências
-npm install
-
-# Crie e configure o arquivo .env
-cp .env.example .env
-
-# Rode as migrations do banco de dados relacional
-npx prisma migrate dev
-
-# Inicie o servidor
-npm run start:dev
-```
-
-### 3. Testes
-A aplicação usa o Jest. Pode validar tudo com:
-```bash
-npm run test
-```
 
 ## Documentação Adicional (Docs)
 

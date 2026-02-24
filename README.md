@@ -2,6 +2,14 @@
 
 Este projeto é uma API RESTful desenvolvida em Node.js com NestJS para processar faturas de energia elétrica em PDF (padrão Cemig). O grande diferencial desta aplicação é a utilização de modelos avançados de IA (Large Language Models - LLMs) com suporte multimodal para extrair dados estruturados diretamente da imagem do documento, dispensando o uso de ferramentas clássicas de OCR (Optical Character Recognition) que costumam falhar diante de variações de layout.
 
+## Sumário
+- [Como iniciar o projeto](#como-iniciar-o-projeto)
+- [Stack Tecnológico Utilizado e Justificativas](#stack-tecnológico-utilizado-e-justificativas)
+- [Estrutura da Aplicação](#estrutura-da-aplicação)
+- [O Desafio e o Fluxo de Dados](#o-desafio-e-o-fluxo-de-dados)
+- [Processo Técnico de Extração e Persistência (LLM)](#processo-técnico-de-extração-e-persistência-llm)
+
+
 ## O Desafio e o Fluxo de Dados
 
 O objetivo central é:
@@ -9,6 +17,46 @@ O objetivo central é:
 2. **Processamento (LLM):** Enviar o PDF para uma API de IA capaz de retornar os dados lidos em um formato JSON restrito e previsível (Structured Output).
 3. **Regra de Negócio:** Calcular novas variáveis a partir dos dados extraídos (ex.: consumo total, economia com energia injetada GD).
 4. **Persistência e Consulta:** Armazenar os resultados em um banco PostgreSQL usando Prisma e disponibilizá-los em endpoints de listagem e de agregações para o frontend (Dashboard).
+
+## Processo Técnico de Extração e Persistência (LLM)
+
+Para que a leitura da fatura se transforme em dados estruturados no banco, a API orquestra o seguinte pipeline no momento em que a rota `POST /faturas/upload` é acionada:
+
+1. **Recepção em Memória:** O NodeJS intercepta o `.pdf` usando `Multer` e aloca o Buffer diretamente na memória (sem salvar arquivos temporários no disco).
+2. **Conversão Base64:** O conteúdo do PDF é convertido em uma string codificada em `Base64`.
+3. **Engenharia de Prompt (LLM):** O `LlmService` cria um payload passando o documento via `inlineData` junto com um **Prompt rigoroso**. Este prompt ensina a IA a se comportar como um auditor e a devolver os valores obrigatoriamente num **Formato JSON Estrito** predefinido. Há inclusive um sistema de *fallback* (cascata) que tenta diferentes versões de modelo (ex: `gemini-1.5-flash`, `gemini-1.5-pro`) caso haja falha ou recusa de API.
+4. **Parsing e Sanitização:** O texto retornado pela IA é limpo de artefatos (como marcações Markdown) e convertido via `JSON.parse()`.
+5. **Cálculos de Regra de Negócio:** Na camada `InvoicesService`, a API pega os valores capturados da Cemig e efetua a lógica matemática do sistema:
+   - `totalConsumptionKwh`: Soma Energia Elétrica + Energia SCEE.
+   - `totalValueWithoutGd`: Remocão dos descontos da Geração Distribuída.
+   - `gdEconomyValue`: Valor da Isenção/Economia na fatura injetada.
+6. **Persistência (Prisma ORM):** Após os cálculos numéricos forçados (para evitar erros de tipagem), os dados são finalmente gravados na tabela `Invoice` do PostgreSQL.
+
+### Exemplo do Objeto Salvo (JSON Response)
+
+Depois que a fatura PDF sofre todo o pipeline acima (upload -> IA -> Parse -> Cálculos), o banco de dados armazena e retorna no `GET /faturas` o seguinte objeto documentado:
+
+```json
+[
+  {
+    "id": "67dd773f-3ff2-4660-ad88-fc02e8cd06d0",
+    "clientNumber": "7204076116",
+    "referenceMonth": "JAN/2024",
+    "electricalEnergyKwh": 50,
+    "electricalEnergyValue": 47.75,
+    "sceeEnergyKwh": 456,
+    "sceeEnergyValue": 232.42,
+    "compensatedEnergyKwh": 456,
+    "compensatedEnergyValue": 222.22,
+    "municipalLightingValue": 49.43,
+    "totalConsumptionKwh": 506,
+    "totalCompensatedKwh": 456,
+    "totalValueWithoutGd": 329.6,
+    "gdEconomyValue": 222.22,
+    "createdAt": "2026-02-24T21:17:24.376Z"
+  }
+]
+```
 
 ## Stack Tecnológico Utilizado e Justificativas
 

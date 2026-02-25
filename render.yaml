@@ -12,7 +12,7 @@ services:
     region: ohio
     plan: free
     branch: main 
-    healthCheckPath: /api
+    healthCheckPath: /
     envVars:
       - key: DATABASE_URL
         fromDatabase:

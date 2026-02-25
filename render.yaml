@@ -1,6 +1,6 @@
 services:
   # 1. Nosso Banco de Dados Relacional Gratuito
-  - type: postgres
+  - type: psql
     name: lumi-database
     plan: free # Camada Gratuita da Render
     region: ohio # Menor latência pros EUA/BR

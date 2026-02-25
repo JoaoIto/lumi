@@ -32,6 +32,11 @@ async function bootstrapServer() {
 }
 
 export default async function handler(req: any, res: any) {
+    try {
     const server = await bootstrapServer();
     return server(req, res);
+    } catch (error: any) {
+        console.error('SERVERLESS BOOTSTRAP ERROR:', error);
+        res.status(500).json({ error: 'Internal Server Error', details: error.message });
+    }
 }

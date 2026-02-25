@@ -1,0 +1,26 @@
+services:
+  # 1. Nosso Banco de Dados Relacional Gratuito
+  - type: psql
+    name: lumi-database
+    plan: free # Camada Gratuita da Render
+    region: ohio # Menor latência pros EUA/BR
+    databaseName: lumi_db
+    user: lumi_user
+
+  # 2. O Web Service da API NestJS 
+  - type: web
+    name: lumi-api-backend
+    env: docker # Iremos buildar o Dockerfile Multi-Stage que criamos
+    region: ohio
+    plan: free # Camada Gratuita (vai hibernar após 15 minutos de natividade, é assim mesmo)
+    branch: main 
+    healthCheckPath: /api # Validará pelo Swagger UI Global
+    envVars:
+      # O Render injeta automaticamente a Internal Connection String da DB de cima aqui
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lumi-database
+          property: connectionString
+      # O usuário precisará injetar manualmente essa chave lá no painel da web (pois é sigilosa)
+      - key: GEMINI_API_KEY
+        sync: false 

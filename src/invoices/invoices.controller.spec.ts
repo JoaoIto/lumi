@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
+import { BadRequestException } from '@nestjs/common';
 
 describe('InvoicesController', () => {
     let controller: InvoicesController;
@@ -43,6 +44,14 @@ describe('InvoicesController', () => {
             expect(result).toEqual({ id: 'uuid-123' });
         });
 
+        it('deve listar tudo direto e sem filtros na rota global (GET /faturas/all)', async () => {
+            mockInvoicesService.findAll.mockResolvedValue([]);
+
+            await controller.getAllInvoices();
+
+            expect(service.findAll).toHaveBeenCalledWith(); // Zero args
+        });
+
         it('deve repassar queries de cliente e mes corretas para o servico (GET /faturas)', async () => {
             mockInvoicesService.findAll.mockResolvedValue([]);
 
@@ -51,12 +60,25 @@ describe('InvoicesController', () => {
             expect(service.findAll).toHaveBeenCalledWith('123', 'JAN');
         });
 
-        it('deve acionar getDashboardData corretamente sem parametros se faltarem (GET /faturas/dashboard)', async () => {
+        it('deve estourar BadRequestException se buscar (GET /faturas) puramente sem filtros', async () => {
+            // Validando a reestruturação amigavel do Frontend
+            await expect(controller.getInvoices(undefined, undefined)).rejects.toThrow(BadRequestException);
+        });
+
+        it('deve acionar getDashboardData sem parametros na rota Global (GET /faturas/dashboard)', async () => {
             mockInvoicesService.getDashboardData.mockResolvedValue({});
 
-            await controller.getDashboardMetrics();
+            await controller.getDashboardMetricsGlobal();
 
-            expect(service.getDashboardData).toHaveBeenCalledWith(undefined);
+            expect(service.getDashboardData).toHaveBeenCalledWith(); // Zero args
+        });
+
+        it('deve acionar getDashboardData passando o parametro na rota Individual (GET /faturas/dashboard/:numero_cliente)', async () => {
+            mockInvoicesService.getDashboardData.mockResolvedValue({});
+
+            await controller.getDashboardMetricsClient('123');
+
+            expect(service.getDashboardData).toHaveBeenCalledWith('123'); // Com arg
         });
     });
 });

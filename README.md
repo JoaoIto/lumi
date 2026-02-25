@@ -13,12 +13,23 @@ Este projeto é uma API RESTful desenvolvida em Node.js com NestJS para processa
 
 ## Como Iniciar o Projeto (Quick Start)
 
-### 1. Pré-requisitos
+### Opção 1: Via Docker Embedado (Recomendação DevOps)
+A forma mais espetacular de levantar a base inteira em Segundos:
+1. Instale o Docker Desktop.
+2. Na raiz onde fica o `docker-compose.yml`, rode o comando aglutinador com sua Key:
+```bash
+GEMINI_API_KEY=sua_API_key docker-compose up --build -d
+```
+> O Docker fará o download do Node.js, empacotará a API (`Dockerfile`), baixará o PostgreSQL nativo livre, isolará as redes, aplicará os Migrations sozinhos e soltará o back-end em  `http://localhost:3000`.
+
+### Opção 2: Start Manual (Hard-Way)
+
+#### 1. Pré-requisitos
 - Node.js (v18+)
-- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=**** -e POSTGRES_DB=lumi -p 5432:5432 -d postgres`)
+- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=lumi_db -p 5432:5432 -d postgres`)
 - Chave de API da Google Gen AI (Gemini)
 
-### 2. Passo a Passo
+#### 2. Passo a Passo
 
 ```bash
 # Clone o repositório
@@ -111,8 +122,10 @@ A escolha da stack foi voltada para garantir um código limpo, tipado, testável
     *   *Por que?* Ao contrário do Express (que é não-opinativo), o NestJS impõe uma arquitetura baseada em Clean Architecture e Angular. A separação nativa em Módulos, Controllers, Services e a Injeção de Dependência nativa facilitam imensamente a criação de testes unitários isolando dependências externas (mockando a API do LLM e o Banco de Dados).
 *   **Banco de Dados & ORM:** `PostgreSQL` + `Prisma`
     *   *Por que?* O PostgreSQL é o padrão de mercado para banco relacional. O Prisma ORM é adotado pela sua tipagem fenomenal (*type-safety*) que se integra perfeitamente ao TypeScript. Ele permite consultar agregações de forma performática para o dashboard sem escrever SQL cru.
-*   **Testes:** `Jest`
-    *   *Por que?* Padrão do NestJS, veloz e com as melhores ferramentas de Mock do ecossistema JS.
+*   **Testes & CI/CD:** `Jest` e `GitHub Actions`
+    *   *Por que?* A Suíte 100% Mockada com Jest está entrelaçada a um Worker contínuo do Github. Todos os *Commits* devem passar pelo gargalo virtual do Teste antes de virarem versão de produção.
+*   **Infra-as-Code & Nuvem:** `Docker Compose` e `Render (PaaS)`
+    *   *Por que?* Empacotamento Multi-Stage gerando contêiners minúsculos (Alpine Node). Facilitam o Deploy Cloud de 1-Clique na provedora Render (`render.yaml` gerencia o Cloud PostgreSQL e a Web API automaticamente).
 *   **Integração IA:** SDK do `@google/genai` para o Gemini
 
 ## Estrutura da Aplicação
@@ -129,5 +142,6 @@ Para guias extremamente aprofundados dos motores e regras de arquitetura desta A
 
 - 🤖 **[Técnica de Engenharia de Prompt](./docs/prompt/prompt-engineering.md):** Uma dissecação da estrutura psicológica do prompt escrito para forçar restrições (Output Constraint e Role Prompting) no Gemini, neutralizando alucinações de saída da IA.
 - 🧪 **[A Estratégia de Testes (Jest Isolado e Mocks LLM)](./docs/tests/testing-strategy.md):** Como cobrimos 100% da lógica matemática, regras de negócio e bloqueios da API (UnprocessableEntity e Conflict) sem gastar 1 único token do pacote pago da inteligência artificial através das funções Injetáveis do NestJS.
+- ⚙️ **[Automação de CI/CD (GitHub Actions)](./docs/tests/github-actions-ci.md):** Explicação da pipeline que garante a integridade de commits com as matrizes LTS do Node.js.
 - 🧠 **[A Estratégia do LLM e Fallbacks](./docs/llm-strategy.md):** Como a Visão Computacional extrai os dados do PDF de fatura superando o OCR antigo, Engenharia de Prompt restrita e mecanismo de Cascata de Modelos Gemini.
 - 📊 **[O Motor do Dashboard de Faturas](./docs/dashboard/dashboard.md):** Uma aula técnica demonstrando como a nossa API lida matematicamente com agregações sem travar a memória do Node.js, com trechos de código mostrando a delegação de somas (`SUM()`) ao PostgreSQL via Prisma, e explicação do escopo dos resultados financeiros.

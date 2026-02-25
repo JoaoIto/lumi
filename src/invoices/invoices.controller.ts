@@ -67,8 +67,6 @@ export class InvoicesController {
         return this.invoicesService.findAll();
     }
 
-    @Get()
-
     @Get('dashboard')
     @ApiOperation({ summary: 'Relatório Agregado Geral para Dashboards', description: 'Traz a totalidade do consumo em kWh consolidado de TODOS os clientes como Big Data.' })
     @ApiResponse({ status: 200, description: 'Tabela condensada Global (Consumo x Financeiro) servido em Data Aggregation.' })
@@ -83,5 +81,21 @@ export class InvoicesController {
         @Param('numero_cliente') clientNumber: string,
     ) {
         return this.invoicesService.getDashboardData(clientNumber);
+    }
+
+    @Get()
+    @ApiOperation({ summary: 'Listar Biblioteca Individual com Filtros', description: 'Ao contrário da rota /all, esta rota OBRIGA a inserção de ao menos 1 parâmetro de filtro para varrer faturas específicas no sistema.' })
+    @ApiQuery({ name: 'numero_cliente', required: false, description: 'Identificador do número da instalação/cliente.' })
+    @ApiQuery({ name: 'mes_referencia', required: false, description: 'Nome exato correspondente ao layout "Mês/Ano". Ex: JAN/2024.' })
+    @ApiResponse({ status: 200, description: 'Lista de faturas correspondentes injetada com sucesso.' })
+    @ApiResponse({ status: 400, description: 'Nenhum parâmetro de filtro foi informado.' })
+    async getInvoices(
+        @Query('numero_cliente') clientNumber?: string,
+        @Query('mes_referencia') referenceMonth?: string,
+    ) {
+        if (!clientNumber && !referenceMonth) {
+            throw new BadRequestException('Você acessar a rota de Biblioteca Direta. Informe `numero_cliente` ou `mes_referencia`. Se deseja obter TODAS as matrizes ignorando performance, utilize a rota: /faturas/all');
+        }
+        return this.invoicesService.findAll(clientNumber, referenceMonth);
     }
 }

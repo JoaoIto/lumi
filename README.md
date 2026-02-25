@@ -2,6 +2,13 @@
 
 Este projeto é uma API RESTful desenvolvida em Node.js com NestJS para processar faturas de energia elétrica em PDF (padrão Cemig). O grande diferencial desta aplicação é a utilização de modelos avançados de IA (Large Language Models - LLMs) com suporte multimodal para extrair dados estruturados diretamente da imagem do documento, dispensando o uso de ferramentas clássicas de OCR (Optical Character Recognition) que costumam falhar diante de variações de layout.
 
+## 🚀 Ambiente de Produção (Vercel)
+A API já está hospedada na nuvem utilizando Serverless Functions e um banco online (Neon/PostgreSQL).
+Acesse a documentação interativa (Swagger UI) e teste as faturas ao vivo:
+👉 **[Teste a API Online Aqui (Swagger): https://lumi-coral.vercel.app/api/docs](https://lumi-coral.vercel.app/api/docs)**
+
+---
+
 ## Sumário
 - [Como Iniciar o Projeto (Quick Start)](#como-iniciar-o-projeto-quick-start)
 - [Rotas da API (Endpoints)](#rotas-da-api-endpoints)

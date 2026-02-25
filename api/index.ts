@@ -20,6 +20,8 @@ async function bootstrapServer() {
             .setTitle('Lumi API - Leitor de Faturas com IA')
             .setDescription('API para extração de dados de faturas Cemig e cálculos de energia usando LLM multimodal.')
             .setVersion('1.0')
+            .addServer('https://lumi-coral.vercel.app', 'Produção - Vercel')
+            .addServer('http://localhost:3000', 'Local - Desenvolvimento')
             .build();
 
         const document = SwaggerModule.createDocument(app, config);

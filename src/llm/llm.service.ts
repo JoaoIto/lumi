@@ -18,16 +18,13 @@ export class LlmService {
     private readonly logger = new Logger(LlmService.name);
     private ai: GoogleGenerativeAI;
 
-    // Cascata de modelos (do mais ideal para o fallback mais antigo)
+    // Cascata de modelos (do mais veloz/ideal para o fallback mais antigo)
     private readonly modelsFallbacks = [
         'gemini-2.5-flash',
-        'gemini-2.5-pro',
         'gemini-1.5-flash',
+        'gemini-2.5-pro',
         'gemini-1.5-pro',
-        'gemini-1.5-flash-latest',
-        'gemini-1.5-pro-latest',
         'gemini-pro-vision',
-        'gemini-pro'
     ];
 
     constructor() {
@@ -56,7 +53,12 @@ export class LlmService {
         for (const modelName of this.modelsFallbacks) {
             try {
                 this.logger.log(`Tentando extração usando o modelo: ${modelName}`);
-                const model = this.ai.getGenerativeModel({ model: modelName });
+                const model = this.ai.getGenerativeModel({
+                    model: modelName,
+                    generationConfig: {
+                        temperature: 0, // Determinismo Absoluto melhora performance substancialmente sem estourar compatibilidade
+                    }
+                });
 
                 const result = await model.generateContent([prompt, pdfPart]);
                 const response = await result.response;

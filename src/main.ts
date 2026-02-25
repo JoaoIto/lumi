@@ -6,13 +6,19 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.enableCors(); // Habilita requisições do frontend
 
-  const config = new DocumentBuilder()
+  const configBuilder = new DocumentBuilder()
     .setTitle('Lumi API - Leitor de Faturas com IA')
     .setDescription('API para extração de dados de faturas Cemig e cálculos de energia usando LLM multimodal.')
-    .setVersion('1.0')
-    .addServer('https://lumi-coral.vercel.app', 'Produção - Vercel')
-    .addServer('http://localhost:3000', 'Local - Desenvolvimento')
-    .build();
+    .setVersion('1.0');
+
+  // Adiciona dinamicamente a URL base de acordo com o ambiente
+  if (process.env.VERCEL) {
+    configBuilder.addServer('https://lumi-coral.vercel.app', 'Produção - Vercel');
+  } else {
+    configBuilder.addServer('http://localhost:3000', 'Local - Desenvolvimento');
+  }
+
+  const config = configBuilder.build();
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document, {

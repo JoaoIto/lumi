@@ -93,33 +93,34 @@ export class InvoicesService {
     }
 
     async getDashboardData(clientNumber?: string) {
-        // Para simplificar a lógica de agregação do dashboard de forma rápida
-        // Trazemos todas faturas (ou filtro via where)
-        const invoices = await this.prisma.invoice.findMany({
+        // Agrupamento verdadeiro delegado à engine do banco de dados (Prisma)
+        const groupedInvoices = await this.prisma.invoice.groupBy({
+            by: ['referenceMonth'],
             where: {
                 clientNumber: clientNumber ? clientNumber : undefined,
             },
-            orderBy: {
-                referenceMonth: 'asc', // Simula a ordem cronológica
+            _sum: {
+                totalConsumptionKwh: true,
+                totalCompensatedKwh: true,
+                totalValueWithoutGd: true,
+                gdEconomyValue: true,
             },
         });
 
-        // O Dashboard pede:
-        // Resultados de Energia (kWh): Consumo de Energia Elétrica (kWh) vs Energia Compensada (kWh).
-        // Resultados Financeiros (R$): Valor Total sem GD (R$) vs Economia GD (R$).
-
-        const dashboard = invoices.map(invoice => ({
-            referenceMonth: invoice.referenceMonth,
+        // O Dashboard pede retornos consolidados, então processamos as somas agrupadas
+        const dashboard = groupedInvoices.map(group => ({
+            referenceMonth: group.referenceMonth,
             energyMetrics: {
-                consumptionKwh: invoice.totalConsumptionKwh,
-                compensatedKwh: invoice.totalCompensatedKwh,
+                consumptionKwh: group._sum.totalConsumptionKwh || 0,
+                compensatedKwh: group._sum.totalCompensatedKwh || 0,
             },
             financialMetrics: {
-                totalWithoutGdValue: invoice.totalValueWithoutGd,
-                gdEconomyValue: invoice.gdEconomyValue,
+                totalWithoutGdValue: group._sum.totalValueWithoutGd || 0,
+                gdEconomyValue: group._sum.gdEconomyValue || 0,
             },
         }));
 
+        // Retorna ordenado alfabeticamente ou conforme string (podemos delegar isso primariamente)
         return dashboard;
     }
 }

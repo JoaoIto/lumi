@@ -23,7 +23,16 @@ async function bootstrapServer() {
             .build();
 
         const document = SwaggerModule.createDocument(app, config);
-        SwaggerModule.setup('api/docs', app, document);
+
+        // Configuração especial do Swagger para Serverless (Vercel)
+        // Usa CDN para carregar os arquivos visuais em vez de buscar arquivos estáticos que a Vercel corta
+        SwaggerModule.setup('api/docs', app, document, {
+            customCssUrl: 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui.min.css',
+            customJs: [
+                'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui-bundle.js',
+                'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui-standalone-preset.js',
+            ],
+        });
 
         await app.init();
         cachedServer = expressApp;
@@ -33,8 +42,8 @@ async function bootstrapServer() {
 
 export default async function handler(req: any, res: any) {
     try {
-    const server = await bootstrapServer();
-    return server(req, res);
+        const server = await bootstrapServer();
+        return server(req, res);
     } catch (error: any) {
         console.error('SERVERLESS BOOTSTRAP ERROR:', error);
         res.status(500).json({ error: 'Internal Server Error', details: error.message });

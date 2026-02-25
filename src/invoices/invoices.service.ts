@@ -123,4 +123,26 @@ export class InvoicesService {
         // Retorna ordenado alfabeticamente ou conforme string (podemos delegar isso primariamente)
         return dashboard;
     }
+
+    async getClientsAggregatedData() {
+        const grouped = await this.prisma.invoice.groupBy({
+            by: ['clientNumber'],
+            _sum: {
+                totalConsumptionKwh: true,
+                gdEconomyValue: true,
+                totalValueWithoutGd: true,
+            },
+            _count: {
+                _all: true
+            }
+        });
+
+        return grouped.map(g => ({
+            clientNumber: g.clientNumber,
+            invoiceCount: g._count._all,
+            totalConsumptionKwh: g._sum.totalConsumptionKwh || 0,
+            totalEconomyValue: g._sum.gdEconomyValue || 0,
+            totalValueWithoutGd: g._sum.totalValueWithoutGd || 0,
+        }));
+    }
 }

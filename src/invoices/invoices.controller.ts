@@ -53,6 +53,13 @@ export class InvoicesController {
         return this.invoicesService.processInvoiceUpload(file);
     }
 
+    @Get('clientes')
+    @ApiOperation({ summary: 'Listar Todos os Clientes com Agregação', description: 'Retorna uma lista única de todos os clientes registrados, somando o histórico financeiro e de consumo de cada um (Lifetime Value).' })
+    @ApiResponse({ status: 200, description: 'Lista de clientes com dados de faturas contabilizados.' })
+    async getClients() {
+        return this.invoicesService.getClientsAggregatedData();
+    }
+
     @Get('all')
     @ApiOperation({ summary: 'Listar Catálogo Global (Sem Filtros)', description: 'Retorna absolutamente todas as faturas do banco de dados (Cuidado com retornos pesados).' })
     @ApiResponse({ status: 200, description: 'Lista completa retornada contendo todas as linhas.' })
@@ -61,20 +68,6 @@ export class InvoicesController {
     }
 
     @Get()
-    @ApiOperation({ summary: 'Listar Biblioteca Individual com Filtros', description: 'Ao contrário da rota /all, esta rota OBRIGA a inserção de ao menos 1 parâmetro de filtro para varrer faturas específicas no sistema.' })
-    @ApiQuery({ name: 'numero_cliente', required: false, description: 'Identificador do número da instalação/cliente.' })
-    @ApiQuery({ name: 'mes_referencia', required: false, description: 'Nome exato correspondente ao layout "Mês/Ano". Ex: JAN/2024.' })
-    @ApiResponse({ status: 200, description: 'Lista de faturas correspondentes injetada com sucesso.' })
-    @ApiResponse({ status: 400, description: 'Nenhum parâmetro de filtro foi informado.' })
-    async getInvoices(
-        @Query('numero_cliente') clientNumber?: string,
-        @Query('mes_referencia') referenceMonth?: string,
-    ) {
-        if (!clientNumber && !referenceMonth) {
-            throw new BadRequestException('Você acessar a rota de Biblioteca Direta. Informe `numero_cliente` ou `mes_referencia`. Se deseja obter TODAS as matrizes ignorando performance, utilize a rota: /faturas/all');
-        }
-        return this.invoicesService.findAll(clientNumber, referenceMonth);
-    }
 
     @Get('dashboard')
     @ApiOperation({ summary: 'Relatório Agregado Geral para Dashboards', description: 'Traz a totalidade do consumo em kWh consolidado de TODOS os clientes como Big Data.' })

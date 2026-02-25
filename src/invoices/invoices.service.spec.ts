@@ -14,6 +14,7 @@ describe('InvoicesService', () => {
             findFirst: jest.fn(),
             create: jest.fn(),
             findMany: jest.fn(),
+            groupBy: jest.fn(),
         },
     };
 
@@ -121,10 +122,16 @@ describe('InvoicesService', () => {
     });
 
     describe('getDashboardData', () => {
-        it('deve formatar corretamente dados de consolidacao', async () => {
-            mockPrismaService.invoice.findMany.mockResolvedValue([
-                { referenceMonth: 'JAN/2024', totalConsumptionKwh: 100, totalCompensatedKwh: 20, totalValueWithoutGd: 100, gdEconomyValue: 10 },
-                { referenceMonth: 'FEV/2024', totalConsumptionKwh: 150, totalCompensatedKwh: 30, totalValueWithoutGd: 150, gdEconomyValue: 15 },
+        it('deve formatar corretamente dados de consolidacao usando GroupBy nativo do Banco', async () => {
+            mockPrismaService.invoice.groupBy.mockResolvedValue([
+                {
+                    referenceMonth: 'JAN/2024',
+                    _sum: { totalConsumptionKwh: 100, totalCompensatedKwh: 20, totalValueWithoutGd: 100, gdEconomyValue: 10 }
+                },
+                {
+                    referenceMonth: 'FEV/2024',
+                    _sum: { totalConsumptionKwh: 150, totalCompensatedKwh: 30, totalValueWithoutGd: 150, gdEconomyValue: 15 }
+                },
             ]);
 
             const result = await service.getDashboardData();

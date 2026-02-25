@@ -8,7 +8,8 @@ import {
     ParseFilePipe,
     MaxFileSizeValidator,
     FileTypeValidator,
-    BadRequestException
+    BadRequestException,
+    Param
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiConsumes, ApiBody, ApiResponse, ApiQuery } from '@nestjs/swagger';
@@ -76,11 +77,17 @@ export class InvoicesController {
     }
 
     @Get('dashboard')
-    @ApiOperation({ summary: 'Relatório Agregado para Dashboards', description: 'Traz a totalidade do consumo em kWh consolidado por Extrato Financeiro Monetário mensal. Diferente da Listagem comum, ela executa SOMAS (Data Aggregation) via banco de dados.' })
-    @ApiQuery({ name: 'numero_cliente', required: false, description: 'Gerar BI exato apenas para 1 cliente unificado. (Se não passar, será somado todos os clientes como Big Data).' })
-    @ApiResponse({ status: 200, description: 'Tabela condensada (Consumo x Financeiro) servido em Data Aggregation pronto para bibliotecas frontend de Charts.' })
-    async getDashboardMetrics(
-        @Query('numero_cliente') clientNumber?: string,
+    @ApiOperation({ summary: 'Relatório Agregado Geral para Dashboards', description: 'Traz a totalidade do consumo em kWh consolidado de TODOS os clientes como Big Data.' })
+    @ApiResponse({ status: 200, description: 'Tabela condensada Global (Consumo x Financeiro) servido em Data Aggregation.' })
+    async getDashboardMetricsGlobal() {
+        return this.invoicesService.getDashboardData();
+    }
+
+    @Get('dashboard/:numero_cliente')
+    @ApiOperation({ summary: 'Relatório Agregado Individual para Dashboards', description: 'Gera um BI exato apenas para 1 cliente unificado (Baseado no seu número de instalação).' })
+    @ApiResponse({ status: 200, description: 'Tabela condensada Individual (Consumo x Financeiro) servido em Data Aggregation.' })
+    async getDashboardMetricsClient(
+        @Param('numero_cliente') clientNumber: string,
     ) {
         return this.invoicesService.getDashboardData(clientNumber);
     }

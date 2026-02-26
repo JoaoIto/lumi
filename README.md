@@ -23,7 +23,12 @@ Acesse a documentação interativa (Swagger UI) e teste as faturas ao vivo:
 - [Stack Tecnológico Utilizado e Justificativas](#stack-tecnológico-utilizado-e-justificativas)
 - [Estrutura da Aplicação](#estrutura-da-aplicação)
 - [Documentação Adicional (Docs)](#documentação-adicional-docs)
-
+  - [Engenharia de Prompt](#documentação-adicional-docs)
+  - [Estratégia de Testes (Mocks)](#documentação-adicional-docs)
+  - [CI/CD Pipeline](#documentação-adicional-docs)
+  - [Estratégia do LLM e Fallbacks](#documentação-adicional-docs)
+  - [Motor Analítico de Agregações](#documentação-adicional-docs)
+  - [Arquitetura de DB e Otimizações](#documentação-adicional-docs)
 ## Como Iniciar o Projeto (Quick Start)
 
 ### Opção 1: Via Docker Embedado (Recomendação DevOps)

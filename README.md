@@ -28,7 +28,8 @@ Acesse a documentação interativa (Swagger UI) e teste as faturas ao vivo:
   - [CI/CD Pipeline](#documentação-adicional-docs)
   - [Estratégia do LLM e Fallbacks](#documentação-adicional-docs)
   - [Motor Analítico de Agregações](#documentação-adicional-docs)
-  - [Arquitetura de DB e Otimizações](#documentação-adicional-docs)
+  - [Otimizações do Prisma ORM](#documentação-adicional-docs)
+  - [Arquitetura de DB e Consultas](#documentação-adicional-docs)
 ## Como Iniciar o Projeto (Quick Start)
 
 ### Opção 1: Via Docker Embedado (Recomendação DevOps)
@@ -163,4 +164,5 @@ Para guias extremamente aprofundados dos motores e regras de arquitetura desta A
 - ⚙️ **[Automação de CI/CD (GitHub Actions)](./docs/tests/github-actions-ci.md):** Explicação da pipeline que garante a integridade de commits com as matrizes LTS do Node.js.
 - 🧠 **[A Estratégia do LLM e Fallbacks](./docs/llm-strategy.md):** Como a Visão Computacional extrai os dados do PDF de fatura superando o OCR antigo, Engenharia de Prompt restrita e mecanismo de Cascata de Modelos Gemini.
 - 📊 **[O Motor do Dashboard de Faturas](./docs/dashboard/dashboard.md):** Uma aula técnica demonstrando como a nossa API lida matematicamente com agregações sem travar a memória do Node.js, com trechos de código mostrando a delegação de somas (`SUM()`) ao PostgreSQL via Prisma, e explicação do escopo dos resultados financeiros.
-- ⚡ **[Arquitetura de DB e Otimizações de Queries](./docs/querys/otimizacoes.md):** Um registro profundo de Engenharia de Software demonstrando as refatorações extremas do back-end. Cobre adoção de *Repository Pattern* puro, indexação B-Tree suprimindo *Full-Table Scans* `O(N)`, delegação de agregação massiva (`GROUP BY`) para o PostgreSQL aliviando a RAM do Node.js, e paralelismo I/O nas paginações.
+- 💎 **[Otimizações Extremas com Prisma ORM](./docs/prisma/otimizacoes.md):** Aprofundamento no combate a *Memory Leaks* com paralelismo I/O na Engine transacional do banco (`$transaction`), aniquilação de *Full-Table Scans* em listagens usando estrita de metadados exatos para indexação `B-Tree` (saltos assintóticos de $O(N)$ para $O(1)$) e implementações do *Repository Pattern* contra Hard-Coding na Controller.
+- ⚡ **[Arquitetura de DB e Otimizações de Consultas](./docs/querys/otimizacoes.md):** Um registro profundo de Engenharia de Software demonstrando as refatorações do back-end, destravando a V8 de arrays imensos.

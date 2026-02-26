@@ -9,6 +9,7 @@ import {
     MaxFileSizeValidator,
     FileTypeValidator,
     BadRequestException,
+    RequestTimeoutException,
     Param
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -42,7 +43,11 @@ export class InvoicesController {
     @ApiResponse({ status: 422, description: 'Unprocessable Entity: Formato de arquivo recusado, criptografado ou o LLM não pôde ler a fatura corretamente.' })
     @ApiResponse({ status: 502, description: 'Bad Gateway: Falha de comunicação genérica com os servidores da Inteligência Artificial por Timeout.' })
     @ApiResponse({ status: 503, description: 'Service Unavailable: O LLM está indisponível ou estourou sua cota de taxa limite de requisições de Hardware (HTTP 429).' })
-    @UseInterceptors(FileInterceptor('file'))
+    @UseInterceptors(FileInterceptor('file', {
+        limits: {
+            fileSize: 5 * 1024 * 1024, // 5 MB no Buffer Nativo para impedir OOM (Out Of Memory)
+        }
+    }))
     async uploadInvoice(
         @UploadedFile(
             new ParseFilePipe({

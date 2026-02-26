@@ -1,4 +1,4 @@
-import { Injectable, Logger, UnprocessableEntityException, ServiceUnavailableException, BadGatewayException } from '@nestjs/common';
+import { Injectable, Logger, UnprocessableEntityException, ServiceUnavailableException, BadGatewayException, RequestTimeoutException } from '@nestjs/common';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 export interface ExtractedInvoiceData {
@@ -60,7 +60,15 @@ export class LlmService {
                     }
                 });
 
-                const result = await model.generateContent([prompt, pdfPart]);
+                // Utiliza Promise.race para criar um "Timeout de Segurança" (Maximum Execution Time).
+                // Evita que a API fique travando infinitamente aguardando o Gemini caso a rede da Google sofra demoras (Hanging).
+                // Quem responder primeiro ganha: se passar de 25s, o Timeout vence e rejeita disparando RequestTimeoutException.
+                const result = await Promise.race([
+                    model.generateContent([prompt, pdfPart]),
+                    new Promise<any>((_, reject) =>
+                        setTimeout(() => reject(new RequestTimeoutException(`O modelo ${modelName} excedeu o tempo limite de segurança de 25 segundos e foi interrompido. Tente enviar novamente.`)), 25000)
+                    )
+                ]);
                 const response = await result.response;
                 const text = response.text();
 

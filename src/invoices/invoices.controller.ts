@@ -12,6 +12,7 @@ import {
     Param
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { CacheInterceptor } from '@nestjs/cache-manager';
 import { ApiTags, ApiOperation, ApiConsumes, ApiBody, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { InvoicesService } from './invoices.service';
 
@@ -61,10 +62,15 @@ export class InvoicesController {
     }
 
     @Get('all')
-    @ApiOperation({ summary: 'Listar Catálogo Global (Sem Filtros)', description: 'Retorna absolutamente todas as faturas do banco de dados (Cuidado com retornos pesados).' })
-    @ApiResponse({ status: 200, description: 'Lista completa retornada contendo todas as linhas.' })
-    async getAllInvoices() {
-        return this.invoicesService.findAll();
+    @ApiOperation({ summary: 'Listar Catálogo Global (Paginado)', description: 'Retorna todas as faturas do banco de dados paginadas. Preserva a V8 Memory do Node.js.' })
+    @ApiQuery({ name: 'page', required: false, description: 'Página atual (default: 1)' })
+    @ApiQuery({ name: 'limit', required: false, description: 'Tamanho limite da página (default: 20)' })
+    @ApiResponse({ status: 200, description: 'Lista paginada retornada contendo metadata.' })
+    async getAllInvoices(
+        @Query('page') page: string = '1',
+        @Query('limit') limit: string = '20',
+    ) {
+        return this.invoicesService.findAll(undefined, undefined, Number(page), Number(limit));
     }
 
     @Get('dashboard')
@@ -84,18 +90,22 @@ export class InvoicesController {
     }
 
     @Get()
-    @ApiOperation({ summary: 'Listar Biblioteca Individual com Filtros', description: 'Ao contrário da rota /all, esta rota OBRIGA a inserção de ao menos 1 parâmetro de filtro para varrer faturas específicas no sistema.' })
+    @ApiOperation({ summary: 'Listar Biblioteca Individual com Filtros e Paginação', description: 'Obriga filtragem e pagina os resultados encontrados.' })
     @ApiQuery({ name: 'numero_cliente', required: false, description: 'Identificador do número da instalação/cliente.' })
     @ApiQuery({ name: 'mes_referencia', required: false, description: 'Nome exato correspondente ao layout "Mês/Ano". Ex: JAN/2024.' })
+    @ApiQuery({ name: 'page', required: false, description: 'Página atual (default: 1)' })
+    @ApiQuery({ name: 'limit', required: false, description: 'Tamanho limite da página (default: 20)' })
     @ApiResponse({ status: 200, description: 'Lista de faturas correspondentes injetada com sucesso.' })
     @ApiResponse({ status: 400, description: 'Nenhum parâmetro de filtro foi informado.' })
     async getInvoices(
         @Query('numero_cliente') clientNumber?: string,
         @Query('mes_referencia') referenceMonth?: string,
+        @Query('page') page: string = '1',
+        @Query('limit') limit: string = '20',
     ) {
         if (!clientNumber && !referenceMonth) {
-            throw new BadRequestException('Você acessar a rota de Biblioteca Direta. Informe `numero_cliente` ou `mes_referencia`. Se deseja obter TODAS as matrizes ignorando performance, utilize a rota: /faturas/all');
+            throw new BadRequestException('Você deve acessar informando `numero_cliente` ou `mes_referencia`.');
         }
-        return this.invoicesService.findAll(clientNumber, referenceMonth);
+        return this.invoicesService.findAll(clientNumber, referenceMonth, Number(page), Number(limit));
     }
 }

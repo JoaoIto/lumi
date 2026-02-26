@@ -1,9 +1,11 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.use(helmet()); // Oculta cabeçalhos do Express (como X-Powered-By) e adiciona proteções vitais (XSS, Sniffing)
   app.enableCors(); // Habilita requisições do frontend
 
   const configBuilder = new DocumentBuilder()

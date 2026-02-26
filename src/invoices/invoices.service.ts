@@ -80,16 +80,35 @@ export class InvoicesService {
         return createdInvoice;
     }
 
-    async findAll(clientNumber?: string, referenceMonth?: string): Promise<Invoice[]> {
-        return this.prisma.invoice.findMany({
-            where: {
-                clientNumber: clientNumber ? { contains: clientNumber } : undefined,
-                referenceMonth: referenceMonth ? { contains: referenceMonth } : undefined,
-            },
-            orderBy: {
-                createdAt: 'desc',
-            },
-        });
+    async findAll(clientNumber?: string, referenceMonth?: string, page: number = 1, limit: number = 20) {
+        const skip = (page - 1) * limit;
+
+        const whereCondition = {
+            clientNumber: clientNumber ? { contains: clientNumber } : undefined,
+            referenceMonth: referenceMonth ? { contains: referenceMonth } : undefined,
+        };
+
+        const [data, total] = await this.prisma.$transaction([
+            this.prisma.invoice.findMany({
+                where: whereCondition,
+                skip: skip,
+                take: limit,
+                orderBy: {
+                    createdAt: 'desc',
+                },
+            }),
+            this.prisma.invoice.count({ where: whereCondition }),
+        ]);
+
+        return {
+            data,
+            meta: {
+                total,
+                page,
+                last_page: Math.ceil(total / limit),
+                limit
+            }
+        };
     }
 
     async getDashboardData(clientNumber?: string) {

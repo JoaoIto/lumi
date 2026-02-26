@@ -1,11 +1,17 @@
 # Lumi API - Leitor de Faturas com IA
 
 Este projeto é uma API RESTful desenvolvida em Node.js com NestJS para processar faturas de energia elétrica em PDF (padrão Cemig). O grande diferencial desta aplicação é a utilização de modelos avançados de IA (Large Language Models - LLMs) com suporte multimodal para extrair dados estruturados diretamente da imagem do documento, dispensando o uso de ferramentas clássicas de OCR (Optical Character Recognition) que costumam falhar diante de variações de layout.
+<img width="1453" height="864" alt="{B5BFB8B6-7C68-4608-8659-F4A1D0C20810}" src="https://github.com/user-attachments/assets/b1f16486-1ba4-49fa-b685-08dd3eb1aa0e" />
 
 ## 🚀 Ambiente de Produção (Vercel)
 A API já está hospedada na nuvem utilizando Serverless Functions e um banco online (Neon/PostgreSQL).
 Acesse a documentação interativa (Swagger UI) e teste as faturas ao vivo:
 👉 **[Teste a API Online Aqui (Swagger): https://lumi-coral.vercel.app/api/docs](https://lumi-coral.vercel.app/api/docs)**
+
+
+- Além disso, foi construído um painel de teste para vizualização frontend das informações e upload das faturas, a partir de 👉 **[Lumi-Front](https://lumi-front-zeta.vercel.app/)**
+
+<img width="1900" height="873" alt="image" src="https://github.com/user-attachments/assets/58a6cafe-3fdb-4f85-9844-1fc701573734" />
 
 ---
 

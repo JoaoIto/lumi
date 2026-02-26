@@ -1,21 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InvoicesService } from './invoices.service';
-import { PrismaService } from '../core/prisma/prisma.service';
+import { InvoicesRepository } from './invoices.repository';
 import { LlmService } from '../llm/llm.service';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, UnprocessableEntityException } from '@nestjs/common';
 
 describe('InvoicesService', () => {
     let service: InvoicesService;
-    let prisma: PrismaService;
+    let repository: InvoicesRepository;
     let llm: LlmService;
 
-    const mockPrismaService = {
-        invoice: {
-            findFirst: jest.fn(),
-            create: jest.fn(),
-            findMany: jest.fn(),
-            groupBy: jest.fn(),
-        },
+    const mockInvoicesRepository = {
+        findByClientAndMonth: jest.fn(),
+        createInvoice: jest.fn(),
+        findPaginated: jest.fn(),
+        aggregateDashboard: jest.fn(),
+        getClientsAggregatedData: jest.fn(),
     };
 
     const mockLlmService = {
@@ -26,13 +25,13 @@ describe('InvoicesService', () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 InvoicesService,
-                { provide: PrismaService, useValue: mockPrismaService },
+                { provide: InvoicesRepository, useValue: mockInvoicesRepository },
                 { provide: LlmService, useValue: mockLlmService },
             ],
         }).compile();
 
         service = module.get<InvoicesService>(InvoicesService);
-        prisma = module.get<PrismaService>(PrismaService);
+        repository = module.get<InvoicesRepository>(InvoicesRepository);
         llm = module.get<LlmService>(LlmService);
 
         // Clear all mocks before each test
@@ -64,7 +63,7 @@ describe('InvoicesService', () => {
         it('deve calcular variaveis de negocio corretamente e salvar no banco', async () => {
             // Configurar o comportamento esperado dos mocks
             mockLlmService.extractInvoiceData.mockResolvedValue(mockExtractedData);
-            mockPrismaService.invoice.findFirst.mockResolvedValue(null); // Nao existe fatura duplicada
+            mockInvoicesRepository.findByClientAndMonth.mockResolvedValue(null); // Nao existe fatura duplicada
 
             const expectedSavedInvoice = {
                 id: 'uuid-123',
@@ -76,54 +75,52 @@ describe('InvoicesService', () => {
                 createdAt: new Date(),
             };
 
-            mockPrismaService.invoice.create.mockResolvedValue(expectedSavedInvoice);
+            mockInvoicesRepository.createInvoice.mockResolvedValue(expectedSavedInvoice);
 
             const result = await service.processInvoiceUpload(mockFile);
 
             // Verificacoes
             expect(llm.extractInvoiceData).toHaveBeenCalledWith('ZmFrZSBwZGYgZGF0YQ=='); // "fake pdf data" em base64
-            expect(prisma.invoice.findFirst).toHaveBeenCalledWith({
-                where: { clientNumber: '1234567890', referenceMonth: 'SET/2024' }
-            });
-            expect(prisma.invoice.create).toHaveBeenCalledWith({
-                data: expect.objectContaining({
+            expect(repository.findByClientAndMonth).toHaveBeenCalledWith('1234567890', 'SET/2024');
+            expect(repository.createInvoice).toHaveBeenCalledWith(
+                expect.objectContaining({
                     totalConsumptionKwh: 150,
                     gdEconomyValue: 40,
                 })
-            });
+            );
             expect(result).toEqual(expectedSavedInvoice);
         });
 
         it('deve jogar ConflictException se a fatura ja foi cadastrada', async () => {
             mockLlmService.extractInvoiceData.mockResolvedValue(mockExtractedData);
             // Simular que banco ja tem esse cadastro (duplicata)
-            mockPrismaService.invoice.findFirst.mockResolvedValue({ id: 'existing-id' });
+            mockInvoicesRepository.findByClientAndMonth.mockResolvedValue({ id: 'existing-id' });
 
             await expect(service.processInvoiceUpload(mockFile)).rejects.toThrow(ConflictException);
-            expect(prisma.invoice.create).not.toHaveBeenCalled();
+            expect(repository.createInvoice).not.toHaveBeenCalled();
         });
 
         it('deve jogar UnprocessableEntityException se o caso do LLM falhar miseravelmente na conversao', async () => {
             // Simulando a Rejeicao completa da cascata de LLM
             mockLlmService.extractInvoiceData.mockRejectedValue(new Error('Falha no processamento da IA'));
-            mockPrismaService.invoice.findFirst.mockResolvedValue(null);
+            mockInvoicesRepository.findByClientAndMonth.mockResolvedValue(null);
 
             await expect(service.processInvoiceUpload(mockFile)).rejects.toThrow('Falha no processamento da IA');
-            expect(prisma.invoice.create).not.toHaveBeenCalled();
+            expect(repository.createInvoice).not.toHaveBeenCalled();
         });
 
         it('deve rejeitar se o buffer do arquivo for vazio', async () => {
             const emptyFile = { ...mockFile, buffer: undefined } as unknown as Express.Multer.File;
 
-            await expect(service.processInvoiceUpload(emptyFile)).rejects.toThrow();
+            await expect(service.processInvoiceUpload(emptyFile)).rejects.toThrow(UnprocessableEntityException);
             expect(llm.extractInvoiceData).not.toHaveBeenCalled();
-            expect(prisma.invoice.create).not.toHaveBeenCalled();
+            expect(repository.createInvoice).not.toHaveBeenCalled();
         });
     });
 
     describe('getDashboardData', () => {
-        it('deve formatar corretamente dados de consolidacao usando GroupBy nativo do Banco', async () => {
-            mockPrismaService.invoice.groupBy.mockResolvedValue([
+        it('deve formatar corretamente dados de consolidacao repassados pelo Repository', async () => {
+            mockInvoicesRepository.aggregateDashboard.mockResolvedValue([
                 {
                     referenceMonth: 'JAN/2024',
                     _sum: { totalConsumptionKwh: 100, totalCompensatedKwh: 20, totalValueWithoutGd: 100, gdEconomyValue: 10 }

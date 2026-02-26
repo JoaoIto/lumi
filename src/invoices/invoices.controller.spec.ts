@@ -49,7 +49,7 @@ describe('InvoicesController', () => {
 
             await controller.getAllInvoices();
 
-            expect(service.findAll).toHaveBeenCalledWith(); // Zero args
+            expect(service.findAll).toHaveBeenCalledWith(undefined, undefined, 1, 20); // Fallback page/limit default
         });
 
         it('deve repassar queries de cliente e mes corretas para o servico (GET /faturas)', async () => {
@@ -57,7 +57,7 @@ describe('InvoicesController', () => {
 
             await controller.getInvoices('123', 'JAN');
 
-            expect(service.findAll).toHaveBeenCalledWith('123', 'JAN');
+            expect(service.findAll).toHaveBeenCalledWith('123', 'JAN', 1, 20);
         });
 
         it('deve estourar BadRequestException se buscar (GET /faturas) puramente sem filtros', async () => {

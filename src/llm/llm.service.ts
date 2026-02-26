@@ -1,4 +1,4 @@
-import { Injectable, Logger, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, Logger, UnprocessableEntityException, ServiceUnavailableException, BadGatewayException } from '@nestjs/common';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 export interface ExtractedInvoiceData {
@@ -77,17 +77,29 @@ export class LlmService {
             } catch (error: any) {
                 this.logger.warn(`Falha na extração com o modelo ${modelName} -> ${error?.message || 'Erro desconhecido'}`);
                 lastError = error;
+
+                // Stop cascade early if quota is exceeded or API Key is completely invalid
+                const errMsg = String(error?.message).toLowerCase();
+                if (errMsg.includes('429') || errMsg.includes('quota') || errMsg.includes('resource exhausted')) {
+                    lastError = new ServiceUnavailableException('A API da Google AI está sobrecarregada ou sem cota temporária (Rate Limit 429). Tente novamente em alguns minutos.');
+                    break;
+                }
+                if (errMsg.includes('api key not valid') || errMsg.includes('403')) {
+                    lastError = new ServiceUnavailableException('Chave de API do servidor de IA inválida ou sem permissão.');
+                    break;
+                }
                 // Continua o loop testando o próximo modelo na cascata
             }
         }
 
-        // Se o loop terminar sem retornar (return statements quebram loops), então nenhum deu certo.
         this.logger.error(`=== ERROR NO LLM (TODOS OS MODELOS FALHARAM) ===`);
-        this.logger.error(`Última Mensagem de Erro: ${lastError?.message || String(lastError)}`);
-        this.logger.error(`Stack: ${lastError?.stack}`);
-        if (lastError?.response) {
-            this.logger.error(`Resposta Mapeada HTTP: ${JSON.stringify(lastError.response, null, 2)}`);
+
+        // Se a quebra do laço foi intencional com HttpException clara, a repasse pro NestJS
+        if (lastError instanceof ServiceUnavailableException) {
+            throw lastError;
         }
-        throw new UnprocessableEntityException('Falha no processamento da IA: Não foi possível realizar a leitura ótica da fatura PDF enviada com nenhum dos modelos disponíveis da cascata.');
+
+        // Do contrário, foi um erro 500+ na rede ou recusa de compreensão
+        throw new BadGatewayException('Falha de Comunicação: ' + (lastError?.message || 'Não foi possível ler o PDF com nenhum dos modelos de Visão Computacional habilitados.'));
     }
 }

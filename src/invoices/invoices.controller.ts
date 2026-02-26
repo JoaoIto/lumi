@@ -37,8 +37,11 @@ export class InvoicesController {
         },
     })
     @ApiResponse({ status: 201, description: 'Fatura da Cemig extraída, calculada e salva com sucesso.' })
-    @ApiResponse({ status: 409, description: 'Conflito: Fatura deste Cliente neste respectivo Mês já está cadastrada.' })
-    @ApiResponse({ status: 422, description: 'Entidade Improcessável: Formato de arquivo recusado, não anexado, ou o LLM não conseguiu identificar a leitura.' })
+    @ApiResponse({ status: 400, description: 'Bad Request: O formulário form-data está quebrado, vazio ou superior ao limite paramétrico de 5MB.' })
+    @ApiResponse({ status: 409, description: 'Conflict: Fatura deste Cliente nesta Instalação já foi processada neste Mês (Duplicada).' })
+    @ApiResponse({ status: 422, description: 'Unprocessable Entity: Formato de arquivo recusado, criptografado ou o LLM não pôde ler a fatura corretamente.' })
+    @ApiResponse({ status: 502, description: 'Bad Gateway: Falha de comunicação genérica com os servidores da Inteligência Artificial por Timeout.' })
+    @ApiResponse({ status: 503, description: 'Service Unavailable: O LLM está indisponível ou estourou sua cota de taxa limite de requisições de Hardware (HTTP 429).' })
     @UseInterceptors(FileInterceptor('file'))
     async uploadInvoice(
         @UploadedFile(
@@ -47,6 +50,8 @@ export class InvoicesController {
                     new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 }), // 5MB MAX
                     new FileTypeValidator({ fileType: 'application/pdf' }), // APENAS PDF
                 ],
+                fileIsRequired: true,
+                exceptionFactory: (error) => new BadRequestException(`O Upload foi rejeitado antes da Visão Computacional: O Arquivo falhou na pré-validação do servidor (${error}). Verifique se é um arquivo de form-data puro .PDF menor que 5MB.`),
             }),
         )
         file: Express.Multer.File,

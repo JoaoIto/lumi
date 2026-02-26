@@ -25,6 +25,11 @@ export class InvoicesService {
         // 2. Aciona IA para ler a imagem
         const extractedData = await this.llmService.extractInvoiceData(base64Data);
 
+        // Validação estrita do conteúdo retornado pela IA para PDFs danificados ou fora do Padrão
+        if (!extractedData || !extractedData.clientNumber || !extractedData.referenceMonth) {
+            throw new UnprocessableEntityException('Fatura Ilegível: O modelo de Visão Computacional não conseguiu encontrar o "Número do Cliente" ou o "Mês de Referência" com clareza. Certifique-se de enviar uma Fatura da CEMIG oficial em formato PDF liso.');
+        }
+
         // Verificação de segurança: verificar se a fatura já existe no banco
         const existing = await this.invoicesRepository.findByClientAndMonth(
             extractedData.clientNumber,

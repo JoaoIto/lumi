@@ -1,5 +1,5 @@
 import { Injectable, Logger, ConflictException, UnprocessableEntityException } from '@nestjs/common';
-import { PrismaService } from '../core/prisma/prisma.service';
+import { InvoicesRepository } from './invoices.repository';
 import { LlmService } from '../llm/llm.service';
 import { Invoice } from '@prisma/client';
 
@@ -8,7 +8,7 @@ export class InvoicesService {
     private readonly logger = new Logger(InvoicesService.name);
 
     constructor(
-        private readonly prisma: PrismaService,
+        private readonly invoicesRepository: InvoicesRepository,
         private readonly llmService: LlmService,
     ) { }
 
@@ -26,12 +26,10 @@ export class InvoicesService {
         const extractedData = await this.llmService.extractInvoiceData(base64Data);
 
         // Verificação de segurança: verificar se a fatura já existe no banco
-        const existing = await this.prisma.invoice.findFirst({
-            where: {
-                clientNumber: extractedData.clientNumber,
-                referenceMonth: extractedData.referenceMonth,
-            },
-        });
+        const existing = await this.invoicesRepository.findByClientAndMonth(
+            extractedData.clientNumber,
+            extractedData.referenceMonth
+        );
 
         if (existing) {
             this.logger.warn(`Fatura referente ao cliente ${extractedData.clientNumber} em ${extractedData.referenceMonth} já está cadastrada.`);
@@ -55,24 +53,22 @@ export class InvoicesService {
         const gdEconomyValue = Math.abs(ensureFloat(extractedData.compensatedEnergyValue));
 
         // 4. Salvar no banco Mapeando tudo
-        const createdInvoice = await this.prisma.invoice.create({
-            data: {
-                clientNumber: String(extractedData.clientNumber).trim(),
-                referenceMonth: String(extractedData.referenceMonth).trim(),
-                electricalEnergyKwh: ensureFloat(extractedData.electricalEnergyKwh),
-                electricalEnergyValue: ensureFloat(extractedData.electricalEnergyValue),
-                sceeEnergyKwh: ensureFloat(extractedData.sceeEnergyKwh),
-                sceeEnergyValue: ensureFloat(extractedData.sceeEnergyValue),
-                compensatedEnergyKwh: ensureFloat(extractedData.compensatedEnergyKwh),
-                compensatedEnergyValue: ensureFloat(extractedData.compensatedEnergyValue),
-                municipalLightingValue: ensureFloat(extractedData.municipalLightingValue),
+        const createdInvoice = await this.invoicesRepository.createInvoice({
+            clientNumber: String(extractedData.clientNumber).trim(),
+            referenceMonth: String(extractedData.referenceMonth).trim(),
+            electricalEnergyKwh: ensureFloat(extractedData.electricalEnergyKwh),
+            electricalEnergyValue: ensureFloat(extractedData.electricalEnergyValue),
+            sceeEnergyKwh: ensureFloat(extractedData.sceeEnergyKwh),
+            sceeEnergyValue: ensureFloat(extractedData.sceeEnergyValue),
+            compensatedEnergyKwh: ensureFloat(extractedData.compensatedEnergyKwh),
+            compensatedEnergyValue: ensureFloat(extractedData.compensatedEnergyValue),
+            municipalLightingValue: ensureFloat(extractedData.municipalLightingValue),
 
-                // Calculados
-                totalConsumptionKwh,
-                totalCompensatedKwh,
-                totalValueWithoutGd,
-                gdEconomyValue,
-            },
+            // Calculados
+            totalConsumptionKwh,
+            totalCompensatedKwh,
+            totalValueWithoutGd,
+            gdEconomyValue,
         });
 
         this.logger.log(`Fatura de ${extractedData.clientNumber} persistida com sucesso! (#${createdInvoice.id})`);
@@ -84,21 +80,11 @@ export class InvoicesService {
         const skip = (page - 1) * limit;
 
         const whereCondition = {
-            clientNumber: clientNumber ? { contains: clientNumber } : undefined,
-            referenceMonth: referenceMonth ? { contains: referenceMonth } : undefined,
+            clientNumber: clientNumber ? clientNumber : undefined,
+            referenceMonth: referenceMonth ? referenceMonth : undefined,
         };
 
-        const [data, total] = await this.prisma.$transaction([
-            this.prisma.invoice.findMany({
-                where: whereCondition,
-                skip: skip,
-                take: limit,
-                orderBy: {
-                    createdAt: 'desc',
-                },
-            }),
-            this.prisma.invoice.count({ where: whereCondition }),
-        ]);
+        const [data, total] = await this.invoicesRepository.findPaginated(whereCondition, skip, limit);
 
         return {
             data,
@@ -113,18 +99,7 @@ export class InvoicesService {
 
     async getDashboardData(clientNumber?: string) {
         // Agrupamento verdadeiro delegado à engine do banco de dados (Prisma)
-        const groupedInvoices = await this.prisma.invoice.groupBy({
-            by: ['referenceMonth'],
-            where: {
-                clientNumber: clientNumber ? clientNumber : undefined,
-            },
-            _sum: {
-                totalConsumptionKwh: true,
-                totalCompensatedKwh: true,
-                totalValueWithoutGd: true,
-                gdEconomyValue: true,
-            },
-        });
+        const groupedInvoices = await this.invoicesRepository.aggregateDashboard(clientNumber);
 
         // O Dashboard pede retornos consolidados, então processamos as somas agrupadas
         const dashboard = groupedInvoices.map(group => ({
@@ -144,17 +119,7 @@ export class InvoicesService {
     }
 
     async getClientsAggregatedData() {
-        const grouped = await this.prisma.invoice.groupBy({
-            by: ['clientNumber'],
-            _sum: {
-                totalConsumptionKwh: true,
-                gdEconomyValue: true,
-                totalValueWithoutGd: true,
-            },
-            _count: {
-                _all: true
-            }
-        });
+        const grouped = await this.invoicesRepository.getClientsAggregatedData();
 
         return grouped.map(g => ({
             clientNumber: g.clientNumber,

@@ -1,6 +1,6 @@
 # Otimizações de Queries, Performance e Arquitetura
 
-Esta documentação técnica detalha as decisões arquiteturais e otimizações em consultas a nível de banco de dados e execução do Node.js/NestJS no projeto Lumi.
+Esta documentação técnica detalha as decisões arquiteturais e otimizações em consultas a nível de banco de dados e execução do Node.js/NestJS no projeto BillLens.
 
 O objetivo estratégico destas escolhas é garantir a escalabilidade assintótica (`Big O()`) do produto, blindando o servidor contra vazamentos de memória (Memory Leaks), *Out Of Memory Commands (OOM)* e picos de uso de CPU.
 

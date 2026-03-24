@@ -1,6 +1,6 @@
 # Documentação: Módulo de Dashboard e Consolidação de Dados
 
-Esta seção documenta tecnicamente como o módulo de Dashboard (`GET /faturas/dashboard`) funciona por baixo dos panos na API. Ao invés de trafegar milhares de registros JSON não-tratados para o Frontend, o backend da Lumi aplica *Data Aggregation* (Agrupamentos) de alto nível diretamente pelo ORM.
+Esta seção documenta tecnicamente como o módulo de Dashboard (`GET /faturas/dashboard`) funciona por baixo dos panos na API. Ao invés de trafegar milhares de registros JSON não-tratados para o Frontend, o backend da BillLens aplica *Data Aggregation* (Agrupamentos) de alto nível diretamente pelo ORM.
 
 ## 1. O Problema Resolvido
 

@@ -1,6 +1,6 @@
 # Documentação: Testes Automatizados (Jest)
 
-Esta seção técnica documenta a arquitetura de **Testes Unitários** implementada na API Lumi. O objetivo dos testes é garantir que a lógica isolada da aplicação (Controladores e Serviços) não quebre com novas implementações e cumpra perfeitamente os cenários exigidos, sem depender de integrações lentas ou pagas (como consumo de tokens da IA).
+Esta seção técnica documenta a arquitetura de **Testes Unitários** implementada na API BillLens. O objetivo dos testes é garantir que a lógica isolada da aplicação (Controladores e Serviços) não quebre com novas implementações e cumpra perfeitamente os cenários exigidos, sem depender de integrações lentas ou pagas (como consumo de tokens da IA).
 
 ## 1. Ferramenta de Teste: Jest e NestJS Testing Module
 

@@ -17,13 +17,15 @@ async function bootstrapServer() {
         app.enableCors(); // Habilita requisições do frontend
 
         const configBuilder = new DocumentBuilder()
-            .setTitle('Lumi API - Leitor de Faturas com IA')
-            .setDescription('API para extração de dados de faturas Cemig e cálculos de energia usando LLM multimodal.')
-            .setVersion('1.0');
+            .setTitle('BillLens API - Leitor de Faturas com IA')
+            .setDescription(
+                'Documentação técnica da BillLens API, responsável pelo processamento inteligente de faturas de energia elétrica.',
+            )
+            .setVersion('1.0.0');
 
         // Adiciona dinamicamente a URL base de acordo com o ambiente
         if (process.env.VERCEL) {
-            configBuilder.addServer('https://lumi-coral.vercel.app', 'Produção - Vercel');
+            configBuilder.addServer('https://billlens-coral.vercel.app', 'Produção - Vercel');
         } else {
             configBuilder.addServer('http://localhost:3000', 'Local - Desenvolvimento');
         }

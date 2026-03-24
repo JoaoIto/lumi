@@ -1,4 +1,4 @@
-# Lumi API - Leitor de Faturas com IA
+# BillLens API - Leitor de Faturas com IA
 
 Este projeto é uma API RESTful desenvolvida em Node.js com NestJS para processar faturas de energia elétrica em PDF (padrão Cemig). O grande diferencial desta aplicação é a utilização de modelos avançados de IA (Large Language Models - LLMs) com suporte multimodal para extrair dados estruturados diretamente da imagem do documento, dispensando o uso de ferramentas clássicas de OCR (Optical Character Recognition) que costumam falhar diante de variações de layout.
 <img width="1453" height="864" alt="{B5BFB8B6-7C68-4608-8659-F4A1D0C20810}" src="https://github.com/user-attachments/assets/b1f16486-1ba4-49fa-b685-08dd3eb1aa0e" />
@@ -6,10 +6,10 @@ Este projeto é uma API RESTful desenvolvida em Node.js com NestJS para processa
 ## 🚀 Ambiente de Produção (Vercel)
 A API já está hospedada na nuvem utilizando Serverless Functions e um banco online (Neon/PostgreSQL).
 Acesse a documentação interativa (Swagger UI) e teste as faturas ao vivo:
-👉 **[Teste a API Online Aqui (Swagger): https://lumi-coral.vercel.app/api/docs](https://lumi-coral.vercel.app/api/docs)**
+👉 **[Teste a API Online Aqui (Swagger): https://billlens-coral.vercel.app/api/docs](https://billlens-coral.vercel.app/api/docs)**
 
 
-- Além disso, foi construído um painel de teste para vizualização frontend das informações e upload das faturas, a partir de 👉 **[Lumi-Front](https://lumi-front-zeta.vercel.app/)**
+- Além disso, foi construído um painel de teste para vizualização frontend das informações e upload das faturas, a partir de 👉 **[BillLens-Front](https://billlens-front-zeta.vercel.app/)**
 
 <img width="1900" height="873" alt="image" src="https://github.com/user-attachments/assets/58a6cafe-3fdb-4f85-9844-1fc701573734" />
 
@@ -18,18 +18,11 @@ Acesse a documentação interativa (Swagger UI) e teste as faturas ao vivo:
 ## Sumário
 - [Como Iniciar o Projeto (Quick Start)](#como-iniciar-o-projeto-quick-start)
 - [Rotas da API (Endpoints)](#rotas-da-api-endpoints)
-- [O Desafio e o Fluxo de Dados](#o-desafio-e-o-fluxo-de-dados)
-- [Processo Técnico de Extração e Persistência (LLM)](#processo-técnico-de-extração-e-persistência-llm)
-- [Stack Tecnológico Utilizado e Justificativas](#stack-tecnológico-utilizado-e-justificativas)
-- [Estrutura da Aplicação](#estrutura-da-aplicação)
-- [Documentação Adicional (Docs)](#documentação-adicional-docs)
-  - [Engenharia de Prompt](#documentação-adicional-docs)
-  - [Estratégia de Testes (Mocks)](#documentação-adicional-docs)
-  - [CI/CD Pipeline](#documentação-adicional-docs)
-  - [Estratégia do LLM e Fallbacks](#documentação-adicional-docs)
-  - [Motor Analítico de Agregações](#documentação-adicional-docs)
-  - [Otimizações do Prisma ORM](#documentação-adicional-docs)
-  - [Arquitetura de DB e Consultas](#documentação-adicional-docs)
+- [CI/CD Pipeline](#ci-cd-pipeline)
+- [Estratégia do LLM e Fallbacks](#estratégia-do-llm-e-fallbacks)
+- [Motor Analítico de Agregações](#motor-analítico-de-agregações)
+- [Otimizações do Prisma ORM](#otimizações-do-prisma-orm)
+- [Arquitetura de DB e Consultas](#arquitetura-de-db-e-consultas)
 ## Como Iniciar o Projeto (Quick Start)
 
 ### Opção 1: Via Docker Embedado (Recomendação DevOps)
@@ -45,17 +38,17 @@ GEMINI_API_KEY=sua_API_key docker-compose up --build -d
 
 #### 1. Pré-requisitos
 - Node.js (v18+)
-- PostgreSQL (pode rodar via Docker `docker run --name lumi-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=lumi_db -p 5432:5432 -d postgres`)
+- PostgreSQL (pode rodar via Docker `docker run --name billlens-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=billlens_db -p 5432:5432 -d postgres`)
 - Chave de API da Google Gen AI (Gemini)
 
 #### 2. Passo a Passo
 
 ```bash
 # Clone o repositório
-git clone https://github.com/JoaoIto/lumi.git
+git clone https://github.com/JoaoIto/BillLens.git
 
 # Entre na pasta do projeto
-cd lumi-api
+cd billlens-api
 
 # Instale as dependências
 npm install
